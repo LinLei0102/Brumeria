@@ -1,63 +1,7 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Brumeria a déménagé</title>
-<meta name="theme-color" content="#0d0a18">
-<style>
-:root{--bg:#0d0a18;--card:#171126;--line:#2c2244;--txt:#ece6ff;--dim:#a89cc8;--or:#ffd166;--ok:#52d17c}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,sans-serif}
-main{max-width:460px;margin:0 auto;padding:28px 16px;text-align:center}
-h1{font-size:24px;margin:8px 0 4px}p{color:var(--dim);margin:8px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
-.big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font:800 18px system-ui;background:linear-gradient(#ffd98a,#f0b43c);color:#2a1a00;cursor:pointer;margin-top:10px}
-.alt{background:#2a2444;color:var(--txt);font-weight:700;font-size:15px;padding:12px}
-.key{font:800 20px ui-monospace,monospace;letter-spacing:2px;color:var(--or);background:#0f0b1c;border:1px dashed #4a3d78;border-radius:10px;padding:10px;margin:8px 0;word-break:break-all}
-.ok{color:var(--ok);font-weight:700}small{color:var(--dim)}
-</style></head><body><main>
-<div style="font-size:44px">🏠</div>
-<h1>Brumeria a déménagé</h1>
-<p>Le jeu a une nouvelle adresse. <b>Ta partie vient avec toi</b> : rien n'est effacé ici.</p>
-<div class="card" id="box"><p>Recherche de ta partie…</p></div>
-<div class="card" id="ios" style="display:none;text-align:left"></div>
-<p><small>Brumeria © FrenchGuyy &amp; Ryutsukii · Noxryn Studio</small></p>
-</main>
-<script>
-// ====== À RÉGLER au moment du transfert : la nouvelle adresse du jeu ======
-const NEW_URL = "https://brumeria.noxrynstudio.com/brumeria.html"; // directement le jeu (la redirection de index.html perdrait la partie du lien)
-// ===========================================================================
-const KEY = "chasseBrume_v1", CLOUD = { url: "https://jbthtgiqwsazsdvuihfw.supabase.co", key: "sb_publishable_lDBJ0Ci-gQBM-mMGKbQWxg_4gG3bLLA" };
-const $ = id => document.getElementById(id), fmt = n => Math.floor(n || 0).toLocaleString("fr-FR");
-function b64u(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
-async function encode(raw) {
-  const bytes = new TextEncoder().encode(raw);
-  if (window.CompressionStream) { try { const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); return "Z:" + b64u(z); } catch (e) {} }
-  return "J:" + b64u(bytes);
-}
-function cloudSave(d) { // copie de sûreté en ligne avec la clé du joueur (refusée si la copie en ligne est plus avancée : rien n'est écrasé)
-  const c = d.cloud; if (!c || !/^[A-Z2-9]{16}$/.test(c.key || "")) return Promise.resolve();
-  const data = Object.assign({}, d); delete data.cloud;
-  return fetch(CLOUD.url + "/rest/v1/rpc/brumeria_save", { method: "POST", headers: { apikey: CLOUD.key, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_key: c.key, p_data: data, p_ver: Math.floor(+d.gameVer || 78), p_rb: c.rb || 0, p_force: false }) }).catch(() => {});
-}
-const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-(async () => {
-  let raw = null; try { raw = localStorage.getItem(KEY); } catch (e) {}
-  let d = null; try { d = raw && JSON.parse(raw); } catch (e) {}
-  if (!d || typeof d !== "object") {
-    $("box").innerHTML = "<p>Aucune partie trouvée à cette adresse.</p><button class='big' id='go'>Aller à la nouvelle adresse</button>";
-    $("go").onclick = () => location.href = NEW_URL; setTimeout(() => location.href = NEW_URL, 4000); return;
-  }
-  try { localStorage.setItem(KEY + "_demenagee", String(Date.now())); } catch (e) {}
-  const link = NEW_URL + "#migr=" + await encode(raw);
-  const key = d.cloud && d.cloud.key ? d.cloud.key.match(/.{1,4}/g).join("-") : "";
-  $("box").innerHTML = "<p class='ok'>✓ Partie trouvée</p><p>Record <b>" + fmt(d.best) + "</b>" + (d.rebirths ? " · " + fmt(d.rebirths) + " renaissance(s)" : "") + "</p>" +
-    "<button class='big' id='go'>Emmener ma partie</button>" + (key ? "<p><small>Ta clé secrète (au cas où) :</small></p><div class='key'>" + key + "</div><button class='big alt' id='cp'>Copier ma clé</button>" : "");
-  $("go").onclick = () => location.href = link;
-  if ($("cp")) $("cp").onclick = () => { try { navigator.clipboard.writeText(key); $("cp").textContent = "✓ Clé copiée"; } catch (e) {} };
-  await cloudSave(d);
-  if (standalone) {
-    $("ios").style.display = "block";
-    $("ios").innerHTML = "<b>📱 Tu utilises l'appli installée.</b><br>1. Touche « Emmener ma partie ».<br>2. Sur la nouvelle page, réinstalle l'appli (Partager → « Sur l'écran d'accueil »).<br>3. Si la nouvelle appli s'ouvre sans ta partie : ⚙️ Options → Sauvegarde en ligne → <b>Récupérer</b>, et tape ta clé secrète ci-dessus.";
-  } else setTimeout(() => location.href = link, 2500);
-})();
-</script>
-</body></html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>迷雾之境 · 简体中文</title>
+<meta http-equiv="refresh" content="0; url=brumeria.html">
+<style>body{margin:0;height:100vh;display:grid;place-items:center;background:#12141f;color:#ddd;font:16px/1.7 system-ui,sans-serif;text-align:center}a{color:#8affc0}</style>
+</head><body><div><p>正在进入 <b>迷雾之境</b> 简体中文版…</p><p><a href="brumeria.html">没有自动跳转？点这里</a></p></div></body></html>

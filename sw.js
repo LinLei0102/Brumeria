@@ -1,7 +1,24 @@
-// Ancienne adresse de Brumeria : ce service worker remplace l'ancien, vide les anciennes copies du jeu et se retire,
-// pour que la page de passage s'affiche toujours. (Les sauvegardes des joueurs ne sont PAS dans ces copies : rien n'est perdu.)
-self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(
-  caches.keys().then(k => Promise.all(k.map(x => caches.delete(x))))
-    .then(() => self.registration.unregister())
-    .then(() => self.clients.matchAll({ type: "window" })).then(cs => cs.forEach(c => c.navigate(c.url)))));
+// Brumeria : service worker
+// "Réseau d'abord" : on demande toujours la dernière version à GitHub (sans cache),
+// et on garde une copie pour pouvoir jouer hors connexion.
+const CACHE = "brumeria-v38";
+const FILES = ["./", "index.html", "brumeria.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "peerjs.min.js"];
+
+self.addEventListener("install", e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" })))).catch(() => {}));
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(
+    fetch(req, { cache: "no-store" })
+      .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
+      .catch(() => caches.match(req, { ignoreSearch: true }))
+  );
+});
