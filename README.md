@@ -2,7 +2,7 @@
 
 [Brumeria](https://brumeria.noxrynstudio.com) 的社区简体中文汉化，基于线上 **v78.6** 单文件构建，用**运行时词典**注入，不改游戏逻辑、不动存档格式。
 
-**在线版**：<https://linlei0102.github.io/Brumeria/>
+**在线版**：<https://linlei0102.github.io/Brumeria/> —— 打开根地址直接进游戏。
 
 ---
 
@@ -45,15 +45,15 @@
 
 - 标题屏左上角 🇫🇷 / 🇬🇧 / 🇨🇳 按钮循环切换；
 - **⚙️ 设置 → 🌐 语言 / Language**（推荐）；
-- URL 参数：`brumeria.html?lang=zh`。
+- URL 参数：`?lang=zh`（如 `https://linlei0102.github.io/Brumeria/?lang=zh`）。
 
 语言只是本机设置（`localStorage.brumeriaLangue`），**不进存档**，随时可切回原版语言对照。
 
 ## 仓库结构
 
 ```
-brumeria.html      汉化版游戏（单文件，可直接部署）
-index.html         跳转页
+index.html         汉化版游戏（部署入口，打开根地址直接进游戏）
+brumeria.html      同一份游戏的兼容别名（旧链接仍可用）
 zh/                译文源
   i18n.zh.json       合并后的法→中词典（2,303 条）
   parts/             分片译文（part1-5）
@@ -70,7 +70,7 @@ upstream/            上游 v78.6 原版镜像（对照 / 回滚）
 ## 构建与维护
 
 ```bash
-node tools/serve.cjs . 8124        # 本地预览 http://127.0.0.1:8124/brumeria.html
+node tools/serve.cjs . 8124        # 本地预览 http://127.0.0.1:8124/
 node tools/build.cjs --deploy      # 重新构建（--deploy 注入汉化说明与联机提示）
 node tools/audit-final.cjs         # 全 UI 审计
 ```

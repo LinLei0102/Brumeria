@@ -2,7 +2,7 @@
   "name": "Brumeria",
   "short_name": "Brumeria",
   "description": "Un jeu de chasse aux monstres tranquille : farme, équipe-toi et dissipe la brume.",
-  "start_url": "brumeria.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
